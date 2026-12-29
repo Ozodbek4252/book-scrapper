@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Scraping\Drivers\HilolNashrDriver;
+use App\Scraping\Exceptions\FetchFailedException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -20,72 +21,61 @@ class HilolNashrDiscoverTest extends TestCase
         Storage::fake('local');
         Cache::clear();
         Sleep::fake();
+        Http::preventStrayRequests();
     }
 
-    private function fakeSite(): void
+    private function fakeSite(int $secondPageStatus = 200): void
     {
-        // The manufacturer list links manufacturers to each other too, the
-        // same way a product page does.
-        $manufacturerList = '<a href="https://hilolnashr.uz/akadem-nashr">Akademnashr</a>'
-            .'<a href="https://hilolnashr.uz/gafur-gulom-nashriyoti">G`afur G`ulom</a>';
-
-        $akademnashrPage1 = '<a href="https://hilolnashr.uz/gafur-gulom-nashriyoti">G`afur G`ulom</a>'
-            .'<a href="https://hilolnashr.uz/otkan-kunlar-romoni">Oʻtkan kunlar</a>'
-            .'<a href="https://hilolnashr.uz/mehrobdan-chayon">Mehrobdan chayon</a>';
-
-        // Page two repeats page one, which is how a manufacturer ends.
-        $gafurGulomPage1 = '<a href="https://hilolnashr.uz/akadem-nashr">Akademnashr</a>'
-            .'<a href="https://hilolnashr.uz/sarob-romoni">Sarob</a>';
+        // Every listing page links to the last one, and to things that are
+        // not books.
+        $pagination = '<a href="/books?page=2">2</a><a href="/books?page=3">3</a>'
+            .'<a href="/books?category=37">Darslik</a><a href="/cart">Savat</a>';
 
         Http::fake([
-            '*/robots.txt' => Http::response('Disallow: /*?sort='),
-            'https://hilolnashr.uz/index.php?route=product/manufacturer' => Http::response($manufacturerList),
-            'https://hilolnashr.uz/akadem-nashr' => Http::response($akademnashrPage1),
-            'https://hilolnashr.uz/akadem-nashr?page=2' => Http::response($akademnashrPage1),
-            'https://hilolnashr.uz/gafur-gulom-nashriyoti' => Http::response($gafurGulomPage1),
-            'https://hilolnashr.uz/gafur-gulom-nashriyoti?page=2' => Http::response($gafurGulomPage1),
+            '*/robots.txt' => Http::response("User-agent: *\nAllow: /"),
+            'https://hilolnashr.uz/books' => Http::response(
+                $pagination.'<a href="/books/iymon">Iymon</a><a href="/books/iymon">Iymon</a>'
+                .'<a href="/books/yolgon">Yolgʻon</a>'
+            ),
+            'https://hilolnashr.uz/books?page=2' => Http::response(
+                $pagination.'<a href="/books/yolgon">Yolgʻon</a><a href="/books/al-kamil-a1">Al Kamil</a>',
+                $secondPageStatus,
+            ),
+            'https://hilolnashr.uz/books?page=3' => Http::response('<a href="/books/islom-tarixi">Islom tarixi</a>'),
         ]);
     }
 
-    public function test_it_yields_product_links_from_every_manufacturer(): void
+    public function test_it_yields_every_book_once_from_the_first_page_to_the_last(): void
     {
         $this->fakeSite();
 
-        $urls = iterator_to_array(app(HilolNashrDriver::class)->discover());
+        $urls = iterator_to_array(app(HilolNashrDriver::class)->discover(), false);
 
         $this->assertSame([
-            'https://hilolnashr.uz/otkan-kunlar-romoni',
-            'https://hilolnashr.uz/mehrobdan-chayon',
-            'https://hilolnashr.uz/sarob-romoni',
+            'https://hilolnashr.uz/books/iymon',
+            'https://hilolnashr.uz/books/yolgon',
+            'https://hilolnashr.uz/books/al-kamil-a1',
+            'https://hilolnashr.uz/books/islom-tarixi',
         ], $urls);
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'page=4'));
     }
 
-    public function test_it_does_not_mistake_a_manufacturer_link_for_a_product(): void
+    public function test_a_failing_listing_page_fails_the_walk_instead_of_cutting_it_short(): void
     {
-        $this->fakeSite();
+        $this->fakeSite(secondPageStatus: 500);
 
-        $urls = iterator_to_array(app(HilolNashrDriver::class)->discover());
+        $this->expectException(FetchFailedException::class);
 
-        $this->assertNotContains('https://hilolnashr.uz/akadem-nashr', $urls);
-        $this->assertNotContains('https://hilolnashr.uz/gafur-gulom-nashriyoti', $urls);
+        iterator_to_array(app(HilolNashrDriver::class)->discover(), false);
     }
 
-    public function test_it_stops_paginating_a_manufacturer_once_a_page_adds_nothing_new(): void
-    {
-        $this->fakeSite();
-
-        iterator_to_array(app(HilolNashrDriver::class)->discover());
-
-        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'akadem-nashr?page=3'));
-    }
-
-    public function test_discovery_is_lazy_so_the_full_manufacturer_list_never_sits_in_memory(): void
+    public function test_discovery_is_lazy_so_later_pages_are_only_fetched_when_reached(): void
     {
         $this->fakeSite();
 
         $generator = app(HilolNashrDriver::class)->discover();
 
-        $this->assertSame('https://hilolnashr.uz/otkan-kunlar-romoni', $generator->current());
-        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'gafur-gulom'));
+        $this->assertSame('https://hilolnashr.uz/books/iymon', $generator->current());
+        Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'page=2'));
     }
 }
