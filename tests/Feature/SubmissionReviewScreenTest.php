@@ -23,7 +23,7 @@ class SubmissionReviewScreenTest extends TestCase
 
         Storage::fake('local');
         Storage::fake('public');
-        User::factory()->create();
+        $this->actingAs(User::factory()->create());
     }
 
     public function test_the_queue_shows_what_is_waiting(): void

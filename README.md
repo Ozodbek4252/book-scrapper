@@ -124,12 +124,11 @@ This builds a self-contained image: PHP dependencies without dev packages, the
 Vite build output, and the config, route and view caches warmed on boot. Source
 files are baked in, not mounted.
 
-The admin screens sit behind a username and password that Caddy asks for;
-`/api` and `/storage` stay open. Set `ADMIN_PASSWORD_HASH` as described in
-`.env.example`.
+The admin screens need a sign-in; `/api` stays open. Create one, or reset its
+password, with `php artisan admin:create you@example.com` in the `app`
+container.
 
-`APP_KEY`, `DB_PASSWORD`, `MEILISEARCH_KEY`, `ADMIN_PASSWORD_HASH` and
-`DB_ROOT_PASSWORD` must be set in the environment
+`APP_KEY`, `DB_PASSWORD`, `MEILISEARCH_KEY` and `DB_ROOT_PASSWORD` must be set in the environment
 or in `.env`, or the stack refuses to start. MySQL data lives in a `mysql_data`
 volume and the application's own files in a `storage` volume. To use a database
 server you already run, point `DB_HOST` at it and drop the `mysql` service.

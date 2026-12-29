@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Enums\ScrapeRunStatus;
 use App\Jobs\DiscoverSourceJob;
 use App\Models\ScrapeRun;
+use App\Models\User;
 use App\Scraping\Drivers\AsaxiyUzDriver;
 use App\Scraping\Drivers\OlchaUzDriver;
 use App\Scraping\StartScrapeRun;
@@ -17,6 +18,13 @@ use Tests\TestCase;
 class StartScrapeRunTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->make());
+    }
 
     public function test_it_opens_a_pending_run_and_queues_discovery(): void
     {

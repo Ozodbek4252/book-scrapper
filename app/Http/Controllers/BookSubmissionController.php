@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Catalogue\ReviewBookSubmission;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\RedirectResponse;
 use App\Enums\SubmissionStatus;
 use App\Models\BookSubmission;
-use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookSubmissionController extends Controller
 {
@@ -91,7 +90,7 @@ class BookSubmissionController extends Controller
             $corrections,
         );
 
-        $book = $review->approve($submission, $this->reviewer($request), $corrections);
+        $book = $review->approve($submission, $request->user(), $corrections);
 
         return redirect()
             ->route('submissions.index')
@@ -108,23 +107,10 @@ class BookSubmissionController extends Controller
             'review_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $review->reject($submission, $this->reviewer($request), $validated['review_note'] ?? null);
+        $review->reject($submission, $request->user(), $validated['review_note'] ?? null);
 
         return redirect()
             ->route('submissions.index')
             ->with('status', 'Rejected. The catalogue is unchanged.');
-    }
-
-    /**
-     * Who is reviewing.
-     *
-     * The admin screens have no sign-in yet, so this falls back to the first
-     * user. Wire real authentication in before this is reachable publicly.
-     */
-    private function reviewer(Request $request): User
-    {
-        $user = $request->user();
-
-        return $user instanceof User ? $user : User::firstOrFail();
     }
 }

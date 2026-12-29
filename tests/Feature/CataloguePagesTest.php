@@ -12,12 +12,20 @@ use App\Models\BookSubmission;
 use App\Models\Publisher;
 use App\Models\ScrapeError;
 use App\Models\ScrapeRun;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CataloguePagesTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->make());
+    }
 
     public function test_the_dashboard_shows_the_catalogue_size(): void
     {

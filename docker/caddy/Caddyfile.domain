@@ -1,20 +1,10 @@
-# The admin screens have no sign-in of their own, so Caddy asks for one. The
-# API and the cover images it links to stay open for the mobile app.
-(app) {
-	@admin not path /api/* /storage/*
-	basic_auth @admin {
-		{$ADMIN_USER} {$ADMIN_PASSWORD_HASH}
-	}
-	reverse_proxy web:80
-}
-
 {$APP_DOMAIN} {
-	import app
+	reverse_proxy web:80
 }
 
 # Caddy's automatic HTTPS otherwise redirects *any* Host on :80 to https
 # using that same Host — including a bare IP, which can never get a
 # certificate. Serve those plainly instead of bouncing them into a dead end.
 :80 {
-	import app
+	reverse_proxy web:80
 }

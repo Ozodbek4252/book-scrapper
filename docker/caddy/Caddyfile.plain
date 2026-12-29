@@ -1,9 +1,3 @@
-# The admin screens have no sign-in of their own, so Caddy asks for one. The
-# API and the cover images it links to stay open for the mobile app.
 :80 {
-	@admin not path /api/* /storage/*
-	basic_auth @admin {
-		{$ADMIN_USER} {$ADMIN_PASSWORD_HASH}
-	}
 	reverse_proxy web:80
 }

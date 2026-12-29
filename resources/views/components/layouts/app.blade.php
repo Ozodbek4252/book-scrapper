@@ -19,6 +19,7 @@
                 {{ config('app.name') }}
             </a>
 
+            @auth
             <nav class="flex items-center gap-1 text-sm">
                 @foreach ([
                     ['route' => 'dashboard', 'pattern' => 'dashboard', 'label' => 'Dashboard'],
@@ -38,6 +39,12 @@
                     >{{ $item['label'] }}</a>
                 @endforeach
             </nav>
+
+            <form method="POST" action="{{ route('logout') }}" class="ml-auto">
+                @csrf
+                <button type="submit" class="rounded-md px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800">Sign out</button>
+            </form>
+            @endauth
         </div>
     </header>
 

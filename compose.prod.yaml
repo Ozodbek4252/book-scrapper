@@ -81,9 +81,6 @@ services:
       # a certificate for — e.g. one only reached through a tunnel like
       # ngrok. Picks a plain-HTTP-only config instead (see entrypoint below).
       APP_DOMAIN: ${APP_DOMAIN:-}
-      # Sign-in for the admin screens. Required, so they are never served open.
-      ADMIN_USER: ${ADMIN_USER:-admin}
-      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?ADMIN_PASSWORD_HASH must be set for the production stack}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
