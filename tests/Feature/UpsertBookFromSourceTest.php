@@ -51,6 +51,38 @@ class UpsertBookFromSourceTest extends TestCase
         $this->assertSame('Abdulla Qodiriy', $book->authors->first()->full_name);
     }
 
+    public function test_an_overlong_title_is_cut_before_the_book_is_first_saved(): void
+    {
+        // SQLite ignores column lengths, so look at what is being inserted:
+        // MariaDB rejects the row there, before the rebuild can trim it.
+        $lengths = [];
+        Book::creating(function (Book $book) use (&$lengths): void {
+            $lengths[] = [mb_strlen($book->title), mb_strlen($book->title_normalized)];
+        });
+
+        $this->upsert($this->raw(['title' => str_repeat('Ўткан кунлар ', 40)]));
+        $this->upsert($this->raw([
+            'externalId' => 'A2',
+            'title' => str_repeat('Меҳробдан чаён ', 40),
+            'isbn' => null,
+        ]));
+
+        $this->assertSame([[255, 255], [255, 255]], $lengths);
+    }
+
+    public function test_overlong_author_and_publisher_names_are_cut_to_fit_their_columns(): void
+    {
+        $long = str_repeat('Қодирий ', 60);
+
+        $book = $this->upsert($this->raw(['authors' => [$long], 'publisher' => $long]));
+        $this->upsert($this->raw(['authors' => [$long], 'publisher' => $long]));
+
+        $this->assertSame(255, mb_strlen($book->publisher->name_normalized));
+        $this->assertSame(255, mb_strlen($book->authors->first()->full_name_normalized));
+        $this->assertDatabaseCount('publishers', 1);
+        $this->assertDatabaseCount('authors', 1);
+    }
+
     public function test_the_isbn_is_the_merge_key(): void
     {
         $this->upsert($this->raw());

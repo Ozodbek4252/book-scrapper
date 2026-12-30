@@ -104,8 +104,8 @@ final readonly class UpsertBookFromSource
             return Book::create([
                 'isbn13' => $isbn13,
                 'fingerprint' => $fingerprint,
-                'title' => $title,
-                'title_normalized' => normalize_title($title),
+                'title' => self::clamp($title),
+                'title_normalized' => self::clamp(normalize_title($title)),
             ]);
         }
 
@@ -113,7 +113,7 @@ final readonly class UpsertBookFromSource
         // an ISBN is a valid match, and the better record to enrich.
         return Book::firstOrCreate(
             ['fingerprint' => $fingerprint],
-            ['title' => $title, 'title_normalized' => normalize_title($title)],
+            ['title' => self::clamp($title), 'title_normalized' => self::clamp(normalize_title($title))],
         );
     }
 
@@ -229,7 +229,7 @@ final readonly class UpsertBookFromSource
         $latin = to_latin($name);
 
         return Publisher::firstOrCreate(
-            ['name_normalized' => normalize_title($name)],
+            ['name_normalized' => self::clamp(normalize_title($name))],
             [
                 'name' => self::clamp($name),
                 'name_latin' => self::clamp($latin),
@@ -250,7 +250,7 @@ final readonly class UpsertBookFromSource
             $latin = to_latin($name);
 
             $author = Author::firstOrCreate(
-                ['full_name_normalized' => normalize_author_name($name)],
+                ['full_name_normalized' => self::clamp(normalize_author_name($name))],
                 [
                     'full_name' => self::clamp($name),
                     'full_name_latin' => self::clamp($latin),
