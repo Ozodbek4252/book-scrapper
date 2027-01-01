@@ -36,6 +36,15 @@ class SubmissionReviewScreenTest extends TestCase
             ->assertSee('new book');
     }
 
+    public function test_the_queue_shows_the_photograph(): void
+    {
+        $submission = BookSubmission::factory()->create(['cover_path' => 'submissions/cover.jpg']);
+
+        $this->get(route('submissions.index'))
+            ->assertOk()
+            ->assertSee(route('submissions.cover', $submission));
+    }
+
     public function test_the_queue_says_so_when_nothing_is_waiting(): void
     {
         $this->get(route('submissions.index'))

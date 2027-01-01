@@ -35,7 +35,12 @@
                            class="flex items-start gap-4 px-5 py-4 hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
                             <div class="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded bg-neutral-100 text-xs text-neutral-400 dark:bg-neutral-800">
                                 @if ($submission->cover_path)
-                                    📷
+                                    <img
+                                        src="{{ route('submissions.cover', $submission) }}"
+                                        alt=""
+                                        loading="lazy"
+                                        class="h-full w-full object-cover"
+                                    >
                                 @else
                                     —
                                 @endif
